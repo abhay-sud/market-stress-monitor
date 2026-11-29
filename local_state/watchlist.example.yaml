@@ -24,4 +24,5 @@ tickers:
     wave3_target: 0
     wave3_only: false   # true = only a valid buy once Wave 3 triggers, not Wave 1/2
     max_position_usd: 0
-    thesis_note: "Why this ticker expresses this theme."
+# The written thesis for a ticker lives in its saved valuation (the private
+# stock-valuation repo's deep dive), not here.

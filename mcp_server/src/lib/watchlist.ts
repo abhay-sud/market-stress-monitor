@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { load, dump } from "js-yaml";
 import type { DataPointRow } from "./supabase.js";
+import { valuationFor, type ValuationCall, type WatchlistValuation } from "./valuations.js";
 
 export interface WatchlistTicker {
   symbol: string;
@@ -12,7 +13,6 @@ export interface WatchlistTicker {
   wave3_target: number;
   wave3_only?: boolean;
   max_position_usd: number;
-  thesis_note?: string;
 }
 
 export interface WatchlistFile {
@@ -71,34 +71,48 @@ export interface WatchlistStatusEntry extends WatchlistTicker {
   current_price: number | null;
   price_as_of: string | null;
   pct_above_wave1: number | null;
+  /** the target the status is measured against: W1, or W3 for a Wave 3-only ticker */
+  entry_target: "W1" | "W3";
+  pct_above_entry: number | null;
   status: WatchlistStatus;
+  /** latest saved valuation from stock-valuation, if any (decision support; never changes status) */
+  valuation: WatchlistValuation | null;
 }
 
 // Matches the exact bands from local_state/master-prompt-original.md's
 // original watchlist design — preserved here as the deterministic
 // replacement for Claude eyeballing "is this near its target" via web search.
-function classifyStatus(pctAboveWave1: number): WatchlistStatus {
-  if (pctAboveWave1 <= 0) return "BUY_ZONE";
-  if (pctAboveWave1 <= 20) return "WATCH";
+// A Wave 3-only ticker is measured against W3, its only valid buy level
+// (until 2026-11-29 it was measured against W1, so it read BUY_ZONE above
+// the one target it can actually be bought at).
+function classifyStatus(pctAboveEntry: number): WatchlistStatus {
+  if (pctAboveEntry <= 0) return "BUY_ZONE";
+  if (pctAboveEntry <= 20) return "WATCH";
   return "WAIT";
 }
 
 export function computeWatchlistStatus(
   tickers: WatchlistTicker[],
   prices: (DataPointRow | null)[],
+  valuations: Map<string, ValuationCall> = new Map(),
 ): WatchlistStatusEntry[] {
   return tickers.map((ticker, i) => {
     const price = prices[i];
+    const entryTarget = ticker.wave3_only ? "W3" : "W1";
     if (!price) {
-      return { ...ticker, current_price: null, price_as_of: null, pct_above_wave1: null, status: "NO_PRICE_DATA" };
+      return { ...ticker, current_price: null, price_as_of: null, pct_above_wave1: null, entry_target: entryTarget, pct_above_entry: null, status: "NO_PRICE_DATA", valuation: valuationFor(ticker.symbol, null, valuations) };
     }
-    const pctAboveWave1 = Math.round(((price.value - ticker.wave1_target) / ticker.wave1_target) * 1000) / 10;
+    const pctAbove = (target: number) => Math.round(((price.value - target) / target) * 1000) / 10;
+    const pctAboveEntry = pctAbove(ticker.wave3_only ? ticker.wave3_target : ticker.wave1_target);
     return {
       ...ticker,
       current_price: price.value,
       price_as_of: price.observation_date,
-      pct_above_wave1: pctAboveWave1,
-      status: classifyStatus(pctAboveWave1),
+      pct_above_wave1: pctAbove(ticker.wave1_target),
+      entry_target: entryTarget,
+      pct_above_entry: pctAboveEntry,
+      status: classifyStatus(pctAboveEntry),
+      valuation: valuationFor(ticker.symbol, price.value, valuations),
     };
   });
 }

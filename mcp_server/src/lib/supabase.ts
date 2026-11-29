@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { readPortfolio, findLeakedDollarFigures, computePortfolioDrift, computeRateResetTriggerStatus } from "./portfolio.js";
 import { readWatchlist, computeWatchlistStatus, type WatchlistTicker } from "./watchlist.js";
+import { readLatestValuations } from "./valuations.js";
 import { attachNextScheduledEvents } from "./economicCalendar.js";
 import { loadMonitoringConfig } from "./monitoring.js";
 import type { OpenPrediction, ScoringEntry } from "./conditionalScenarios.js";
@@ -759,7 +760,7 @@ export async function writeFullReport(
 
   const watchlistFile = readWatchlist();
   const prices = await Promise.all(watchlistFile.tickers.map((t) => getLatestTickerPrice(t.symbol)));
-  const watchlist = computeWatchlistStatus(watchlistFile.tickers, prices).map(
+  const watchlist = computeWatchlistStatus(watchlistFile.tickers, prices, readLatestValuations()).map(
     ({ max_position_usd: _maxPositionUsd, ...rest }) => rest,
   );
 
@@ -839,7 +840,7 @@ export async function refreshFullReportWatchlist(tickers: WatchlistTicker[]): Pr
   if (!latest) return;
 
   const prices = await Promise.all(tickers.map((t) => getLatestTickerPrice(t.symbol)));
-  const watchlist = computeWatchlistStatus(tickers, prices).map(
+  const watchlist = computeWatchlistStatus(tickers, prices, readLatestValuations()).map(
     ({ max_position_usd: _maxPositionUsd, ...rest }) => rest,
   );
 

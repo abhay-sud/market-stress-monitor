@@ -15,6 +15,7 @@ import { computeRoleFit, tickersNeeded, type PriceSeries } from "./lib/roleFit.j
 import { fetchYahooDaily, fetchSeriesHistory } from "./lib/roleFitData.js";
 import { resolveInstruments } from "./lib/instruments.js";
 import { readWatchlist, writeWatchlist, computeWatchlistStatus } from "./lib/watchlist.js";
+import { readLatestValuations } from "./lib/valuations.js";
 import { computeSeriesDelta, getValueOnOrBefore, subtractDays } from "./lib/seriesDelta.js";
 import { computeDataFreshness } from "./lib/freshness.js";
 import { estrellaMishkinRecessionProbability } from "./lib/recessionProbability.js";
@@ -377,14 +378,18 @@ server.registerTool(
       "Returns the stock watchlist with live price vs. Wave 1/2/3 targets and a " +
       "deterministic BUY_ZONE/WATCH/WAIT status per ticker. Prices come from Supabase (ingested " +
       "daily via Alpha Vantage); targets/thesis/sizing come from the local watchlist file. Purely " +
-      "mechanical — use this instead of estimating prices via web search.",
+      "mechanical — use this instead of estimating prices via web search. Each ticker also carries " +
+        "`valuation`: the latest saved stock-valuation call (saved_on, buy_below, base_value, the three " +
+        "lenses) with today's price vs buy-below and base value and a `position` (at_or_below_buy_below / " +
+        "below_base / above_base), or null when none is saved or VALUATION_CALLS_PATH is unset. Decision " +
+        "support only: it never changes the status or a wave target.",
   },
   withLogging("get_watchlist_status", async () => {
     const watchlist = readWatchlist();
     const prices = await Promise.all(watchlist.tickers.map((t) => getLatestTickerPrice(t.symbol)));
     return json({
       updated_at: watchlist.updated_at,
-      tickers: computeWatchlistStatus(watchlist.tickers, prices),
+      tickers: computeWatchlistStatus(watchlist.tickers, prices, readLatestValuations()),
     });
   }),
 );
@@ -436,7 +441,6 @@ server.registerTool(
           wave3_target: z.number().positive(),
           wave3_only: z.boolean().optional(),
           max_position_usd: z.number().positive(),
-          thesis_note: z.string().optional(),
         }),
       ),
       change_summary: z.string(),

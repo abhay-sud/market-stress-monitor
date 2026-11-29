@@ -1969,7 +1969,8 @@ of the dashboard's Stress tab:
 4. Crash-type diagnosis (only rendered when drawdown ≥15%)
 5. Wave status + brokerage-window watchlist: ticker | current price | Wave 1
    target | % distance | 3-day Δ | 7-day Δ | status pill (WAIT >20% above
-   target / WATCH 5–20% above / BUY ZONE at or below)
+   target / WATCH 5–20% above / BUY ZONE at or below; a Wave 3-only ticker
+   is measured against its Wave 3 target instead)
 6. Contextual (Tier 2) indicators — clearly labeled "informational, does not
    gate," each with an "as of" timestamp reflecting real source lag (FRED
    series are not same-day)

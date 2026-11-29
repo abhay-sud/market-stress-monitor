@@ -50,11 +50,24 @@ interface WatchlistEntry {
   wave2_target: number;
   wave3_target: number;
   wave3_only?: boolean;
-  thesis_note?: string;
   current_price: number | null;
   price_as_of: string | null;
   pct_above_wave1: number | null;
+  // The status's own reference (W3 for a Wave 3-only ticker); absent on rows written before 2026-11-29.
+  entry_target?: "W1" | "W3";
+  pct_above_entry?: number | null;
   status: "BUY_ZONE" | "WATCH" | "WAIT" | "NO_PRICE_DATA";
+  // Latest saved stock-valuation call, joined by mcp_server/src/lib/valuations.ts.
+  // Absent on rows written before 2026-11-29 and for tickers without a save.
+  valuation?: {
+    saved_on: string;
+    currency?: string; // listing currency, same as current_price
+    buy_below: number;
+    base_value: number;
+    price_vs_base_pct: number | null;
+    position: "at_or_below_buy_below" | "below_base" | "above_base" | null;
+    lenses?: { agreement: string | null };
+  } | null;
 }
 
 interface CrashTypeCriterion {
@@ -321,6 +334,18 @@ const valuationHref = (symbol: string) =>
   `${VALUATION_SITE_URL}${encodeURIComponent(symbol.trim().toUpperCase().replace(/\./g, "-"))}/index.html`;
 const valuationLink = (symbol: string) =>
   `<a class="vlink" href="${valuationHref(symbol)}" target="_blank" rel="noopener" title="Saved valuation for ${escapeHtml(symbol)} (private site)">valuation ↗</a>`;
+
+// One line under a thesis verdict: the saved value range and where today's
+// price sits in it. Decision support; it never changes the watchlist status.
+const POSITION_TEXT = { at_or_below_buy_below: "at or below buy-below", below_base: "below base value", above_base: "above base value" } as const;
+function valueLine(v: WatchlistEntry["valuation"]): string {
+  if (!v) return "";
+  const cur = v.currency && v.currency !== "USD" ? `${v.currency} ` : "$";
+  const usd = (n: number) => cur + Math.round(n).toLocaleString("en-US");
+  const where = v.position ? ` · price ${POSITION_TEXT[v.position]}${v.price_vs_base_pct != null ? ` (${v.price_vs_base_pct >= 0 ? "+" : "−"}${Math.abs(v.price_vs_base_pct).toFixed(0)}% vs base)` : ""}` : "";
+  const agree = v.lenses?.agreement ? ` · lenses ${escapeHtml(v.lenses.agreement)}` : "";
+  return `<div class="vline">Value ${usd(v.base_value)} base · ${usd(v.buy_below)} buy-below${where}${agree} · saved ${escapeHtml(v.saved_on)}</div>`;
+}
 
 type Tone = "good" | "warning" | "critical" | "muted";
 
@@ -662,17 +687,21 @@ function renderDeploymentTab(report: FullReportRow, crashCheck: CrashCheckRow | 
     .map((t) => {
       const tone = watchTone(t.status);
       const p = t.current_price;
-      const lo = Math.min(t.wave3_target, p ?? t.wave3_target) * 0.9;
-      const hi = Math.max(t.wave1_target, p ?? t.wave1_target) * 1.12;
+      const v = t.valuation ?? null;
+      const lo = Math.min(t.wave3_target, p ?? t.wave3_target, v?.buy_below ?? Infinity) * 0.9;
+      const hi = Math.max(t.wave1_target, p ?? t.wave1_target, v?.base_value ?? 0) * 1.12;
       const x = (v: number) => (((v - lo) / (hi - lo)) * 100).toFixed(1);
       const marks = (t.wave3_only ? [[t.wave3_target, "W3"]] : [[t.wave3_target, "W3"], [t.wave2_target, "W2"], [t.wave1_target, "W1"]]) as [number, string][];
       const buyEdge = t.wave3_only ? t.wave3_target : t.wave1_target;
-      const rail = `<div class="wrail" style="--w1:${x(buyEdge)}%"><span class="ln"></span>
+      // Saved value range: dashed ticks above the line (wave ticks label below it).
+      const vmarks = v ? ([[v.buy_below, "BB"], [v.base_value, "V"]] as [number, string][]) : [];
+      const rail = `<div class="wrail${v ? " v" : ""}" style="--w1:${x(buyEdge)}%"><span class="ln"></span>
+        ${vmarks.map(([val, l]) => `<span class="vk" style="left:${x(val)}%"></span><span class="vl" style="left:${x(val)}%">${l} ${Math.round(val).toLocaleString("en-US")}</span>`).join("")}
         ${marks.map(([v, l]) => `<span class="tk" style="left:${x(v)}%"></span><span class="tl" style="left:${x(v)}%">${l} ${v.toLocaleString("en-US")}</span>`).join("")}
         ${p != null ? `<span class="dot"${toneAttr(tone)} style="left:${x(p)}%"></span>` : ""}</div>`;
-      const vs = t.pct_above_wave1;
+      const vs = t.pct_above_entry !== undefined ? t.pct_above_entry : t.pct_above_wave1;
       return `<div class="row"${toneAttr(tone)}>
-        <div class="name"><b>${escapeHtml(t.symbol)}</b> <span class="sub">${escapeHtml(t.name)}</span> ${valuationLink(t.symbol)}<small>${escapeHtml(t.theme)}${t.wave3_only ? " · Wave 3 only" : ""}</small></div>
+        <div class="name"><b>${escapeHtml(t.symbol)}</b> <span class="sub">${escapeHtml(t.name)}</span> ${valuationLink(t.symbol)}<small>${escapeHtml(t.theme)}${t.wave3_only ? " · Wave 3 only" : ""}${v ? ` · valued ${escapeHtml(v.saved_on)}` : ""}</small></div>
         <div class="num">${p != null ? "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}</div>
         <div class="railc">${rail}</div>
         <div class="num vs">${vs != null ? `${vs >= 0 ? "+" : "−"}${Math.abs(vs).toFixed(1)}<small>%</small>` : "—"}</div>
@@ -681,8 +710,8 @@ function renderDeploymentTab(report: FullReportRow, crashCheck: CrashCheckRow | 
     })
     .join("");
   const watchlist = `<section class="rsec">
-    <div class="sh"><span class="lbl">Watchlist</span><span class="note">Price against the wave entry targets · green stretch = buy zone</span></div>
-    ${wlRows ? `<div class="ledger wl"><div class="row hdr"><span>Ticker</span><span class="r">Price</span><span>vs wave targets</span><span class="r">vs W1</span><span class="r">Status</span></div>${wlRows}</div>` : `<p class="nar auto">No watchlist tickers.</p>`}
+    <div class="sh"><span class="lbl">Watchlist</span><span class="note">Price against the wave entry targets · green stretch = buy zone · entry = W1 (W3 if Wave 3 only) · BB / V = saved buy-below / base value</span></div>
+    ${wlRows ? `<div class="ledger wl"><div class="row hdr"><span>Ticker</span><span class="r">Price</span><span>vs wave targets</span><span class="r">vs entry</span><span class="r">Status</span></div>${wlRows}</div>` : `<p class="nar auto">No watchlist tickers.</p>`}
   </section>`;
 
   // ---- insider activity ----
@@ -827,7 +856,7 @@ function renderPortfolioTab(review: PortfolioReviewRow | undefined, report: Full
       const wl = watchlistBySymbol.get(t.symbol);
       return `<div class="row"${toneAttr(t.proposed_change ? "warning" : "")}>
         <div class="name"><b>${escapeHtml(t.symbol)}</b> ${valuationLink(t.symbol)}${wl ? `<small>${pill(wl.status.replace("_", " "), watchTone(wl.status))}</small>` : ""}</div>
-        <div class="body"><div class="verd">${escapeHtml(t.thesis_verdict)}</div>
+        <div class="body"><div class="verd">${escapeHtml(t.thesis_verdict)}</div>${valueLine(wl?.valuation)}
           ${t.proposed_change ? `<div class="prop ph-only"><span class="lbl">Proposed</span>${escapeHtml(t.proposed_change)}</div>` : ""}
           <div class="why ph-hide">${escapeHtml(t.reasoning)}</div>
           <details class="whyd ph-only"><summary>Why</summary><div class="why">${escapeHtml(t.reasoning)}</div></details></div>
@@ -1109,6 +1138,12 @@ const PAGE_CSS = `
   .wrail .tl { position:absolute; top:17px; transform:translateX(-50%); font:500 9.5px/1 var(--font-ui); color:var(--text-muted); white-space:nowrap; }
   .wrail .dot { position:absolute; top:6px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; background:var(--text-primary); box-shadow:0 0 0 2.5px var(--page); }
   .wrail .dot[data-status=good] { background:var(--good); } .wrail .dot[data-status=warning] { background:var(--warning); }
+  /* saved value range: dashed ticks + labels above the line, wave labels stay below */
+  .wrail.v { height:38px; }
+  .wrail.v .ln { top:21px; } .wrail.v .tk { top:17px; } .wrail.v .tl { top:29px; } .wrail.v .dot { top:18px; }
+  .wrail .vk { position:absolute; top:12px; height:15px; border-left:1px dashed var(--accent); }
+  .wrail .vl { position:absolute; top:1px; transform:translateX(-50%); font:500 9.5px/1 var(--font-ui); color:var(--accent); white-space:nowrap; }
+  .vline { margin-top:4px; font:var(--t3); font-size:12px; color:var(--text-secondary); }
 
   /* drift */
   .grp { font:600 12px/1 var(--font-ui); color:var(--text-primary); padding:14px 0 8px; display:flex; justify-content:space-between; }
