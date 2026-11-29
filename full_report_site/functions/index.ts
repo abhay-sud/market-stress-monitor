@@ -311,6 +311,17 @@ function formatFundName(fundKey: string, label?: string): string {
 
 const PUBLIC_DASHBOARD_URL = "https://marketstress.org/";
 
+// The private stock-valuation site (separate private repo, behind the same
+// Cloudflare Access login, owner only). Every ticker links to its company
+// page; a ticker without a saved valuation lands on that site's 404 page.
+// Path rule copied from stock-valuation src/paths.ts normalizeTicker
+// (upper case, "." -> "-"); change both together.
+const VALUATION_SITE_URL = "https://stock-valuation-a0t.pages.dev/";
+const valuationHref = (symbol: string) =>
+  `${VALUATION_SITE_URL}${encodeURIComponent(symbol.trim().toUpperCase().replace(/\./g, "-"))}/index.html`;
+const valuationLink = (symbol: string) =>
+  `<a class="vlink" href="${valuationHref(symbol)}" target="_blank" rel="noopener" title="Saved valuation for ${escapeHtml(symbol)} (private site)">valuation ↗</a>`;
+
 type Tone = "good" | "warning" | "critical" | "muted";
 
 const toneAttr = (t: Tone | "") => (t ? ` data-status="${t}"` : "");
@@ -661,7 +672,7 @@ function renderDeploymentTab(report: FullReportRow, crashCheck: CrashCheckRow | 
         ${p != null ? `<span class="dot"${toneAttr(tone)} style="left:${x(p)}%"></span>` : ""}</div>`;
       const vs = t.pct_above_wave1;
       return `<div class="row"${toneAttr(tone)}>
-        <div class="name"><b>${escapeHtml(t.symbol)}</b> <span class="sub">${escapeHtml(t.name)}</span><small>${escapeHtml(t.theme)}${t.wave3_only ? " · Wave 3 only" : ""}</small></div>
+        <div class="name"><b>${escapeHtml(t.symbol)}</b> <span class="sub">${escapeHtml(t.name)}</span> ${valuationLink(t.symbol)}<small>${escapeHtml(t.theme)}${t.wave3_only ? " · Wave 3 only" : ""}</small></div>
         <div class="num">${p != null ? "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}</div>
         <div class="railc">${rail}</div>
         <div class="num vs">${vs != null ? `${vs >= 0 ? "+" : "−"}${Math.abs(vs).toFixed(1)}<small>%</small>` : "—"}</div>
@@ -815,7 +826,7 @@ function renderPortfolioTab(review: PortfolioReviewRow | undefined, report: Full
     .map((t) => {
       const wl = watchlistBySymbol.get(t.symbol);
       return `<div class="row"${toneAttr(t.proposed_change ? "warning" : "")}>
-        <div class="name"><b>${escapeHtml(t.symbol)}</b>${wl ? `<small>${pill(wl.status.replace("_", " "), watchTone(wl.status))}</small>` : ""}</div>
+        <div class="name"><b>${escapeHtml(t.symbol)}</b> ${valuationLink(t.symbol)}${wl ? `<small>${pill(wl.status.replace("_", " "), watchTone(wl.status))}</small>` : ""}</div>
         <div class="body"><div class="verd">${escapeHtml(t.thesis_verdict)}</div>
           ${t.proposed_change ? `<div class="prop ph-only"><span class="lbl">Proposed</span>${escapeHtml(t.proposed_change)}</div>` : ""}
           <div class="why ph-hide">${escapeHtml(t.reasoning)}</div>
@@ -1063,6 +1074,8 @@ const PAGE_CSS = `
   .ledger .r { text-align:right; }
   .ledger .name { min-width:0; }
   .ledger .name b { font-weight:600; }
+  .ledger .name a.vlink { font:var(--t3); color:var(--text-muted); text-decoration:none; white-space:nowrap; margin-left:4px; }
+  .ledger .name a.vlink:hover { color:var(--text-primary); text-decoration:underline; }
   .ledger .name small { display:block; font:var(--t3); color:var(--text-muted); margin-top:2px; }
   .ledger .sub { font:var(--t3); color:var(--text-muted); }
   .ledger .num { font:var(--t2-num); white-space:nowrap; text-align:right; }
