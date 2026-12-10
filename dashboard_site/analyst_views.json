@@ -174,16 +174,8 @@
       "initials": "CS",
       "role": "Macroeconomist; creator of the Sahm Rule; former Federal Reserve economist",
       "lens": "The labor market and recessions: what the jobs data says about where the economy is headed, and what the Fed should do about it.",
-      "views_as_of": "2026-11-02",
+      "views_as_of": "2026-10-21",
       "themes": [
-        {
-          "topic": "fed",
-          "view": "Agrees with the two October dissenters who wanted a rate hike, and says a gradual approach \"should translate into a quarter-point hike in December.\"",
-          "source": { "title": "Stay-At-Home Macro — Interrogating confusion at the Fed", "url": "https://stayathomemacro.substack.com/p/interrogating-confusion-at-the-fed", "date": "2026-11-02" },
-          "check": "policy_loose",
-          "horizon": "near",
-          "if_differs": "This system's Taylor Rule check would need to show the Fed funds rate below what inflation and unemployment alone justify."
-        },
         {
           "topic": "inflation",
           "view": "Expected energy and tariff effects to fade early this year, but \"by the end of the summer, I was much less confident.\" Notes core CPI rose at an annualized rate of about 4% in September.",
@@ -208,7 +200,7 @@
       "initials": "EY",
       "role": "President, Yardeni Research",
       "lens": "Earnings-led optimism: strong profits and productivity can keep the economy growing and stocks rising, with selloffs as buying opportunities.",
-      "views_as_of": "2026-11-10",
+      "views_as_of": "2026-11-07",
       "themes": [
         {
           "topic": "rates",
@@ -217,14 +209,6 @@
           "check": "ten_year_in_range",
           "horizon": "near",
           "if_differs": "The 10-year yield would need to be between 4% and 5%."
-        },
-        {
-          "topic": "fed",
-          "view": "Expects the Fed to raise rates by half a point in December (his note: \"Fed Likely To Hike By 50bps In December\").",
-          "source": { "title": "Yardeni Research QuickTakes", "url": "https://yardeni.com/research/quicktakes/2026/11/10/fed-likely-to-hike-by-50bps-in-december", "date": "2026-11-10" },
-          "check": "policy_loose",
-          "horizon": "near",
-          "if_differs": "This system's Taylor Rule check would need to show the Fed funds rate below what inflation and unemployment alone justify."
         },
         {
           "topic": "economy",
