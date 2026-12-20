@@ -52,7 +52,7 @@ async function main() {
     runSource("FRED", true, fetchFred),
     // Required, not best-effort like CBOE/Massive below: VIX is one of the 6
     // gating indicators, so a broken feed should fail the run loudly (same
-    // tier as FRED/EIA), not silently degrade. See sources/yahoo.ts for why
+    // tier as FRED), not silently degrade. See sources/yahoo.ts for why
     // this replaced FRED's own VIXCLS.
     runSource("Yahoo", true, fetchYahoo),
     runSource("YahooMOVE", false, fetchYahooMove), // context-only (E2) — never fails the run
@@ -62,7 +62,10 @@ async function main() {
     runSource("OFR", false, fetchOfrFsi),
     // Context-only: Japan (MoF) and Germany (Bundesbank) 10-year yields.
     runSource("GlobalRates", false, fetchGlobalRates),
-    runSource("EIA", true, fetchEia),
+    // Best-effort since 2026-12-18, when EIA's Akamai edge started returning
+    // 403 "Access Denied" to GitHub Actions runners (the same call works from
+    // a home IP). Nothing reads EIA_WTI_SPOT; WTI comes from FRED DCOILWTICO.
+    runSource("EIA", false, fetchEia),
     // CBOE is best-effort, not required: it's supplementary sentiment data,
     // not one of the 6 canonical crash indicators. Don't fail the whole run
     // — and thus send a false-alarm email — over a positioning signal.
