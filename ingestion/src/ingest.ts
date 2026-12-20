@@ -4,7 +4,6 @@ import { fetchFred } from "./sources/fred.js";
 import { fetchYahoo, fetchYahooMove, fetchYahooCopper } from "./sources/yahoo.js";
 import { fetchOfrFsi } from "./sources/ofr.js";
 import { fetchGlobalRates } from "./sources/globalRates.js";
-import { fetchEia } from "./sources/eia.js";
 import { fetchCboe } from "./sources/cboe.js";
 import { fetchCftc } from "./sources/cftc.js";
 import { fetchFinraMargin } from "./sources/finra.js";
@@ -62,10 +61,6 @@ async function main() {
     runSource("OFR", false, fetchOfrFsi),
     // Context-only: Japan (MoF) and Germany (Bundesbank) 10-year yields.
     runSource("GlobalRates", false, fetchGlobalRates),
-    // Best-effort since 2026-12-18, when EIA's Akamai edge started returning
-    // 403 "Access Denied" to GitHub Actions runners (the same call works from
-    // a home IP). Nothing reads EIA_WTI_SPOT; WTI comes from FRED DCOILWTICO.
-    runSource("EIA", false, fetchEia),
     // CBOE is best-effort, not required: it's supplementary sentiment data,
     // not one of the 6 canonical crash indicators. Don't fail the whole run
     // — and thus send a false-alarm email — over a positioning signal.

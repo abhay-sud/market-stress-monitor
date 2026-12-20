@@ -53,7 +53,7 @@ Setup guide: [Run your own](https://github.com/abhay-sud/market-stress-monitor/b
 
 ## Data sources
 
-FRED (some series copyright their original providers, e.g. ICE Data Indices), U.S. Treasury, EIA, CBOE, CFTC, FINRA, SEC EDGAR, State Street, Caldara-Iacoviello Geopolitical Risk index, Polymarket, Yahoo Finance, Massive. Not affiliated with or endorsed by any of them. Data can be delayed or wrong.
+FRED (some series copyright their original providers, e.g. ICE Data Indices), U.S. Treasury, CBOE, CFTC, FINRA, SEC EDGAR, State Street, Caldara-Iacoviello Geopolitical Risk index, Polymarket, Yahoo Finance, Massive. Not affiliated with or endorsed by any of them. Data can be delayed or wrong.
 
 ## Use
 

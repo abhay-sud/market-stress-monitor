@@ -73,13 +73,12 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           POLYMARKET_SLUGS: ${{ vars.POLYMARKET_SLUGS }}
           MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
           SEC_EDGAR_CONTACT_EMAIL: ${{ secrets.SEC_EDGAR_CONTACT_EMAIL }}
 
   classify:
-    needs: ingest # only runs if ingest's required sources (FRED, EIA) succeeded
+    needs: ingest # only runs if ingest's required sources (FRED, Yahoo) succeeded
     runs-on: ubuntu-latest
     defaults:
       run:

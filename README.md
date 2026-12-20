@@ -170,7 +170,7 @@ freshness, and install the dashboard as a home-screen app (PWA).
 
 ```mermaid
 flowchart LR
-    SRC["Public data<br/>FRED · Treasury · Yahoo · EIA · CBOE<br/>CFTC · FINRA · SEC EDGAR · State Street<br/>GPR index · Polymarket · Massive"]
+    SRC["Public data<br/>FRED · Treasury · Yahoo · CBOE<br/>CFTC · FINRA · SEC EDGAR · State Street<br/>GPR index · Polymarket · Massive"]
     ING["ingestion/<br/>fetch · normalise ·<br/>plausibility guard"]
     DB[("Supabase<br/>public: market data, rule output<br/>private: report snapshots<br/>no dollar figures")]
     RE["rule_engine/<br/>panel · stress gate ·<br/>risk band"]
@@ -454,7 +454,6 @@ Code. Requires Node 22+. Each of `ingestion/`, `rule_engine/` and
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Yes | Your Supabase project |
 | `FRED_API_KEY` | Yes | Free, [fred.stlouisfed.org](https://fred.stlouisfed.org/docs/api/api_key.html) |
-| `EIA_API_KEY` | Yes | Free, [eia.gov/opendata](https://www.eia.gov/opendata/) |
 | `MASSIVE_API_KEY` | For watchlist prices | Free tier at massive.com |
 | `SEC_EDGAR_CONTACT_EMAIL` | For SEC data | SEC requires a contact address in automated requests |
 | `POLYMARKET_SLUGS` | Optional | Polymarket markets to track |
@@ -520,7 +519,7 @@ docs/                 run-your-own setup guide, screenshots and demo
 - **Known gaps:** [`BACKLOG.md`](BACKLOG.md) lists open items, deliberately
   deferred rather than forgotten.
 - **Data sources:** each source (FRED and the series' original providers,
-  Treasury, EIA, CBOE, CFTC, FINRA, SEC EDGAR, State Street, Polymarket,
+  Treasury, CBOE, CFTC, FINRA, SEC EDGAR, State Street, Polymarket,
   Yahoo Finance, Massive) keeps its own terms, and you're responsible for
   complying with them when you run the code with your own keys.
 - **Status and support:** a personal project with a single maintainer,
